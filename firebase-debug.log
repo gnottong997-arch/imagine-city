@@ -1,0 +1,33 @@
+[debug] [2026-11-27T18:33:53.227Z] ----------------------------------------------------------------------
+[debug] [2026-11-27T18:33:53.229Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\E Hub\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js init hosting
+[debug] [2026-11-27T18:33:53.229Z] CLI Version:   15.37.0
+[debug] [2026-11-27T18:33:53.229Z] Platform:      win32
+[debug] [2026-11-27T18:33:53.229Z] Node Version:  v26.13.1
+[debug] [2026-11-27T18:33:53.229Z] Detected Agent: unknown
+[debug] [2026-11-27T18:33:53.230Z] Time:          Sat Nov 28 2026 01:33:53 GMT+0700 (เวลาอินโดจีน)
+[debug] [2026-11-27T18:33:53.230Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  D:\SPU\GAD23867_Coding_fo_ Graphic_Design\imagine-city
+
+[info] 
+=== Project Setup
+[info] 
+[info] First, let's associate this project directory with a Firebase project.
+[info] You can create multiple project aliases by running firebase use --add, 
+[info] 
+[debug] [2026-11-27T18:35:39.850Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-11-27T18:35:39.850Z] > authorizing via signed-in user (gnottong997@gmail.com)
+[debug] [2026-11-27T18:35:39.865Z] Checked if tokens are valid: true, expires at: 1795807876809
+[debug] [2026-11-27T18:35:39.865Z] Checked if tokens are valid: true, expires at: 1795807876809
+[debug] [2026-11-27T18:35:39.867Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=100
+[debug] [2026-11-27T18:35:41.122Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
+[debug] [2026-11-27T18:35:41.122Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
