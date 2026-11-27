@@ -5,6 +5,7 @@ let gameData;
 let answeredSteps = new Set();
 let scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
 let selectedCareers = [];
+let answer52;
 
 function rankBranches(branchScores, tieBreaker) {
   return [...branchCodes].sort((first, second) => {
@@ -14,6 +15,42 @@ function rankBranches(branchScores, tieBreaker) {
     if (second === tieBreaker) return 1;
     return branchCodes.indexOf(first) - branchCodes.indexOf(second);
   });
+}
+
+function calculateResult(resultScores, finalAnswer52) {
+  const rankedBranches = rankBranches(resultScores, finalAnswer52);
+  const scoreGap = (resultScores[rankedBranches[0]] || 0) - (resultScores[rankedBranches[1]] || 0);
+  return scoreGap <= 1 ? rankedBranches.slice(0, 2) : rankedBranches.slice(0, 1);
+}
+
+function logCalculateResultTests() {
+  const testCases = [
+    {
+      label: 'DGA 11',
+      scores: { DGA: 11, DGD: 0, IGD: 0, AFX: 0, DEN: 0 },
+      answer52: 'DGA'
+    },
+    {
+      label: 'DGA 6, IGD 5',
+      scores: { DGA: 6, DGD: 0, IGD: 5, AFX: 0, DEN: 0 },
+      answer52: 'DGA'
+    },
+    {
+      label: 'DGA 4, IGD 4, DEN 3 without answer52',
+      scores: { DGA: 4, DGD: 0, IGD: 4, AFX: 0, DEN: 3 }
+    }
+  ];
+
+  testCases.forEach(({ label, scores: testScores, answer52: testAnswer52 }) => {
+    console.log(`calculateResult ${label}:`, calculateResult(testScores, testAnswer52));
+  });
+}
+
+function resetGame() {
+  answeredSteps = new Set();
+  scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
+  selectedCareers = [];
+  answer52 = undefined;
 }
 
 function createElement(tagName, text, className) {
@@ -41,9 +78,7 @@ function renderIntro(data) {
   const startButton = createElement('button', 'เริ่มเดินทาง');
   startButton.type = 'button';
   startButton.addEventListener('click', () => {
-    answeredSteps = new Set();
-    scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
-    selectedCareers = [];
+    resetGame();
     renderStep(0);
   });
   game.append(startButton);
@@ -120,10 +155,52 @@ function renderDistrictStep(stepIndex) {
   game.append(nextButton);
 }
 
+function renderResults() {
+  const resultBranches = calculateResult(scores, answer52);
+  const isMixed = resultBranches.length === 2;
+  game.replaceChildren();
+
+  if (isMixed) {
+    const mixedKey = [...resultBranches].sort().join('+');
+    const mixedTitle = gameData.mixed[mixedKey] || Object.entries(gameData.mixed)
+      .find(([key]) => key.split('+').sort().join('+') === mixedKey)?.[1];
+    game.append(createElement('p', gameData.mixedIntro));
+    game.append(createElement('h2', mixedTitle));
+  }
+
+  resultBranches.forEach((branch) => {
+    const result = gameData.results[branch];
+    game.append(createElement(isMixed ? 'h3' : 'h2', result.title));
+    game.append(createElement('p', result.text));
+    game.append(createElement('p', `เรียนได้ที่ สาขา ${result.major}`));
+  });
+
+  const careers = new Set(selectedCareers);
+  resultBranches.forEach((branch) => {
+    gameData.results[branch].careers.forEach((career) => careers.add(career));
+  });
+  game.append(createElement('h3', 'อาชีพ'));
+  const careerList = createElement('ul');
+  careers.forEach((career) => careerList.append(createElement('li', career)));
+  game.append(careerList);
+
+  if (gameData.outro.title) game.append(createElement('h3', gameData.outro.title));
+  game.append(createElement('p', gameData.outro.text));
+  game.append(createElement('p', gameData.outro.cta));
+
+  const replayButton = createElement('button', 'เล่นอีกครั้ง');
+  replayButton.type = 'button';
+  replayButton.addEventListener('click', () => {
+    resetGame();
+    renderStep(0);
+  });
+  game.append(replayButton);
+}
+
 function renderStep(stepIndex) {
   const step = gameData.flow[stepIndex];
   if (!step) {
-    game.replaceChildren(createElement('h2', 'จบเรื่องแล้ว'));
+    renderResults();
     return;
   }
 
@@ -164,6 +241,7 @@ function renderStep(stepIndex) {
         if (step.scored === true) {
           answeredSteps.add(step.id);
           scores[option.branch] += 1;
+          if (step.id === '5.2') answer52 = option.branch;
           console.log('คะแนนสาขา:', { ...scores });
         }
         renderStep(stepIndex + 1);
@@ -173,6 +251,8 @@ function renderStep(stepIndex) {
     game.append(options);
   }
 }
+
+logCalculateResultTests();
 
 fetch('data/scenes.json')
   .then((response) => {
