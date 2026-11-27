@@ -1,8 +1,10 @@
 const game = document.querySelector('#game');
+const city = document.querySelector('.city');
 const debugMode = new URLSearchParams(window.location.search).get('debug') === '1';
 const branchCodes = ['DGA', 'DGD', 'IGD', 'AFX', 'DEN'];
 let gameData;
 let answeredSteps = new Set();
+let answersByStep = new Map();
 let scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
 let selectedCareers = [];
 let answer52;
@@ -23,31 +25,9 @@ function calculateResult(resultScores, finalAnswer52) {
   return scoreGap <= 1 ? rankedBranches.slice(0, 2) : rankedBranches.slice(0, 1);
 }
 
-function logCalculateResultTests() {
-  const testCases = [
-    {
-      label: 'DGA 11',
-      scores: { DGA: 11, DGD: 0, IGD: 0, AFX: 0, DEN: 0 },
-      answer52: 'DGA'
-    },
-    {
-      label: 'DGA 6, IGD 5',
-      scores: { DGA: 6, DGD: 0, IGD: 5, AFX: 0, DEN: 0 },
-      answer52: 'DGA'
-    },
-    {
-      label: 'DGA 4, IGD 4, DEN 3 without answer52',
-      scores: { DGA: 4, DGD: 0, IGD: 4, AFX: 0, DEN: 3 }
-    }
-  ];
-
-  testCases.forEach(({ label, scores: testScores, answer52: testAnswer52 }) => {
-    console.log(`calculateResult ${label}:`, calculateResult(testScores, testAnswer52));
-  });
-}
-
 function resetGame() {
   answeredSteps = new Set();
+  answersByStep = new Map();
   scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
   selectedCareers = [];
   answer52 = undefined;
@@ -67,20 +47,38 @@ function createElement(tagName, text, className) {
   return element;
 }
 
+function createBackButton(stepIndex) {
+  const backButton = createElement('button', 'ย้อนกลับ', 'scene-back');
+  backButton.type = 'button';
+  backButton.addEventListener('click', () => {
+    if (stepIndex === 0) {
+      renderIntro(gameData.intro);
+      return;
+    }
+    renderStep(Math.min(stepIndex - 1, gameData.flow.length - 1));
+  });
+  return backButton;
+}
+
 function renderIntro(data) {
   game.replaceChildren();
-  game.append(createElement('h1', data.title));
-  game.append(createElement('p', data.hook, 'game-hook'));
+  game.classList.add('intro-layout');
+  city.remove();
 
+  const copy = createElement('div', undefined, 'intro-copy');
+  copy.append(createElement('h1', data.title));
+  const story = createElement('div', undefined, 'intro-story');
+  story.append(createElement('p', data.hook, 'game-hook'));
   data.story.forEach((paragraph) => {
-    game.append(createElement('p', paragraph));
+    story.append(createElement('p', paragraph));
   });
+  copy.append(story);
 
   const instructions = createElement('ul');
   data.howToPlay.forEach((instruction) => {
     instructions.append(createElement('li', instruction));
   });
-  game.append(instructions);
+  copy.append(instructions);
 
   const startButton = createElement('button', 'เริ่มเดินทาง');
   startButton.type = 'button';
@@ -88,7 +86,15 @@ function renderIntro(data) {
     resetGame();
     renderStep(0);
   });
-  game.append(startButton);
+  copy.append(startButton);
+
+  const illustration = createElement('div', undefined, 'intro-illustration');
+  illustration.setAttribute('aria-hidden', 'true');
+  const introImage = createElement('img', undefined, 'intro-image');
+  introImage.src = 'images/1.png';
+  introImage.alt = '';
+  illustration.append(introImage);
+  game.append(copy, illustration);
 }
 
 function renderProgress() {
@@ -97,7 +103,7 @@ function renderProgress() {
   progress.setAttribute('aria-label', `ตอบแล้ว ${answeredSteps.size} จาก ${scoredSteps.length} ฉาก`);
   progress.style.display = 'flex';
   progress.style.gap = '6px';
-  progress.style.marginBottom = '16px';
+  progress.style.marginBottom = '0';
 
   scoredSteps.forEach((step) => {
     const dot = createElement('span');
@@ -167,6 +173,7 @@ function renderResults() {
   const isMixed = resultBranches.length === 2;
   document.documentElement.style.setProperty('--progress', '1');
   game.replaceChildren();
+  game.append(createBackButton(gameData.flow.length));
   const branchColors = {
     DGA: 'var(--dga)',
     DGD: 'var(--dgd)',
@@ -222,15 +229,69 @@ function renderResults() {
   game.append(replayButton);
 }
 
+function renderScene(step, stepIndex) {
+  const header = createElement('header', undefined, 'scene-header');
+  const toolbar = createElement('div', undefined, 'scene-toolbar');
+  toolbar.append(createBackButton(stepIndex));
+  if (step.scored === true) toolbar.append(renderProgress());
+  header.append(toolbar, createElement('h2', step.title, 'scene-title'));
+
+  const sceneLayout = createElement('div', undefined, 'scene-layout');
+  const sceneStory = createElement('div', undefined, 'scene-story');
+  const illustration = createElement('div', undefined, 'scene-illustration');
+  illustration.setAttribute('aria-hidden', 'true');
+  illustration.append(city);
+  sceneStory.append(illustration, createElement('p', step.text));
+
+  const options = createElement('div', undefined, 'game-options scene-options');
+  const shuffledOptions = [...step.options];
+  for (let index = shuffledOptions.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledOptions[index], shuffledOptions[randomIndex]] = [shuffledOptions[randomIndex], shuffledOptions[index]];
+  }
+
+  shuffledOptions.forEach((option) => {
+    const optionButton = createElement('button', option.text);
+    optionButton.type = 'button';
+    if (debugMode) optionButton.append(createElement('small', option.branch, 'game-option-branch'));
+    optionButton.addEventListener('click', () => {
+      if (step.scored === true) {
+        const previousBranch = answersByStep.get(step.id);
+        if (previousBranch) scores[previousBranch] -= 1;
+        scores[option.branch] += 1;
+        answersByStep.set(step.id, option.branch);
+        answeredSteps.add(step.id);
+        if (step.id === '5.2') answer52 = option.branch;
+        updateCityProgress();
+      }
+      renderStep(stepIndex + 1);
+    });
+    options.append(optionButton);
+  });
+
+  sceneLayout.append(sceneStory, options);
+  game.append(header, sceneLayout);
+}
+
 function renderStep(stepIndex) {
   const step = gameData.flow[stepIndex];
+  if (!step || step.type !== 'scene') {
+    if (city.parentElement !== document.body) document.body.insertBefore(city, game);
+  }
+  game.classList.remove('intro-layout');
+  game.classList.toggle('scene-screen', step?.type === 'scene');
   if (!step) {
     renderResults();
     return;
   }
 
   game.replaceChildren();
-  if (step.type === 'scene' && step.scored === true) game.append(renderProgress());
+  if (step.type === 'scene') {
+    renderScene(step, stepIndex);
+    return;
+  }
+
+  game.append(createBackButton(stepIndex));
   game.append(createElement('h2', step.title));
   game.append(createElement('p', step.text));
 
@@ -250,35 +311,7 @@ function renderStep(stepIndex) {
     return;
   }
 
-  if (step.type === 'scene') {
-    const options = createElement('div', undefined, 'game-options');
-    const shuffledOptions = [...step.options];
-    for (let index = shuffledOptions.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [shuffledOptions[index], shuffledOptions[randomIndex]] = [shuffledOptions[randomIndex], shuffledOptions[index]];
-    }
-
-    shuffledOptions.forEach((option) => {
-      const optionButton = createElement('button', option.text);
-      optionButton.type = 'button';
-      if (debugMode) optionButton.append(createElement('small', option.branch, 'game-option-branch'));
-      optionButton.addEventListener('click', () => {
-        if (step.scored === true) {
-          answeredSteps.add(step.id);
-          scores[option.branch] += 1;
-          if (step.id === '5.2') answer52 = option.branch;
-          updateCityProgress();
-          console.log('คะแนนสาขา:', { ...scores });
-        }
-        renderStep(stepIndex + 1);
-      });
-      options.append(optionButton);
-    });
-    game.append(options);
-  }
 }
-
-logCalculateResultTests();
 
 fetch('data/scenes.json')
   .then((response) => {
