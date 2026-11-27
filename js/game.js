@@ -32,12 +32,22 @@ function resetGame() {
   selectedCareers = [];
   answer52 = undefined;
   document.documentElement.style.setProperty('--progress', '0');
+  updateCityTube(0);
+}
+
+function updateCityTube(progress) {
+  const fillWidth = `${90 * Math.max(0, Math.min(progress, 1))}%`;
+  document.querySelectorAll('.city-progress-fill').forEach((fill) => {
+    fill.style.width = fillWidth;
+  });
 }
 
 function updateCityProgress() {
   const scoredSteps = gameData.flow.filter((step) => step.scored === true);
   const progress = scoredSteps.length ? answeredSteps.size / scoredSteps.length : 0;
-  document.documentElement.style.setProperty('--progress', String(Math.min(progress, 1)));
+  const boundedProgress = Math.min(progress, 1);
+  document.documentElement.style.setProperty('--progress', String(boundedProgress));
+  updateCityTube(boundedProgress);
 }
 
 function createElement(tagName, text, className) {
@@ -62,6 +72,7 @@ function createBackButton(stepIndex) {
 
 function renderIntro(data) {
   game.replaceChildren();
+  game.classList.remove('step-screen', 'scene-screen');
   game.classList.add('intro-layout');
   city.remove();
 
@@ -172,8 +183,9 @@ function renderResults() {
   const resultBranches = calculateResult(scores, answer52);
   const isMixed = resultBranches.length === 2;
   document.documentElement.style.setProperty('--progress', '1');
+  updateCityTube(1);
   game.replaceChildren();
-  game.append(createBackButton(gameData.flow.length));
+  game.classList.add('step-screen');
   const branchColors = {
     DGA: 'var(--dga)',
     DGD: 'var(--dgd)',
@@ -185,6 +197,16 @@ function renderResults() {
   resultCard.setAttribute('aria-label', 'ผลลัพธ์ของเธอ');
   resultCard.style.setProperty('--result-color-one', branchColors[resultBranches[0]]);
   resultCard.style.setProperty('--result-color-two', branchColors[resultBranches[1] || resultBranches[0]]);
+
+  const characters = createElement('div', undefined, 'result-characters');
+  characters.dataset.count = String(resultBranches.length);
+  resultBranches.forEach((branch) => {
+    const character = createElement('img', undefined, 'result-character');
+    character.src = `images/characters/${branch.toLowerCase()}.PNG`;
+    character.alt = gameData.results[branch].title;
+    characters.append(character);
+  });
+  resultCard.append(characters);
 
   if (isMixed) {
     const mixedKey = [...resultBranches].sort().join('+');
@@ -216,10 +238,6 @@ function renderResults() {
   resultCard.append(orbs);
   game.append(resultCard);
 
-  if (gameData.outro.title) game.append(createElement('h3', gameData.outro.title));
-  game.append(createElement('p', gameData.outro.text));
-  game.append(createElement('p', gameData.outro.cta));
-
   const replayButton = createElement('button', 'เล่นอีกครั้ง');
   replayButton.type = 'button';
   replayButton.addEventListener('click', () => {
@@ -240,7 +258,39 @@ function renderScene(step, stepIndex) {
   const sceneStory = createElement('div', undefined, 'scene-story');
   const illustration = createElement('div', undefined, 'scene-illustration');
   illustration.setAttribute('aria-hidden', 'true');
-  illustration.append(city);
+  if (step.id === '1.1') {
+    illustration.classList.add('scene-illustration-light');
+    const lightImage = createElement('img', undefined, 'scene-light');
+    lightImage.src = 'images/light.png';
+    lightImage.alt = '';
+    illustration.append(lightImage);
+  } else if (step.id === '1.2') {
+    illustration.classList.add('scene-illustration-light');
+    const itemImage = createElement('img', undefined, 'scene-light');
+    itemImage.src = 'images/item.png';
+    itemImage.alt = '';
+    illustration.append(itemImage);
+  } else if (step.id === '1.3') {
+    illustration.classList.add('scene-illustration-light');
+    const crossroadsImage = createElement('img', undefined, 'scene-light');
+    crossroadsImage.src = 'images/1-3.png';
+    crossroadsImage.alt = '';
+    illustration.append(crossroadsImage);
+  } else if (step.id === '2.1') {
+    illustration.classList.add('scene-illustration-light');
+    const bridgeImage = createElement('img', undefined, 'scene-light');
+    bridgeImage.src = 'images/2-1.png';
+    bridgeImage.alt = '';
+    illustration.append(bridgeImage);
+  } else if (step.id === '2.2') {
+    illustration.classList.add('scene-illustration-light');
+    const childImage = createElement('img', undefined, 'scene-light');
+    childImage.src = 'images/2-2.png';
+    childImage.alt = '';
+    illustration.append(childImage);
+  } else {
+    illustration.append(city.cloneNode(true));
+  }
   sceneStory.append(illustration, createElement('p', step.text));
 
   const options = createElement('div', undefined, 'game-options scene-options');
@@ -275,10 +325,9 @@ function renderScene(step, stepIndex) {
 
 function renderStep(stepIndex) {
   const step = gameData.flow[stepIndex];
-  if (!step || step.type !== 'scene') {
-    if (city.parentElement !== document.body) document.body.insertBefore(city, game);
-  }
+  if (city.parentElement !== document.body) document.body.insertBefore(city, game);
   game.classList.remove('intro-layout');
+  game.classList.toggle('step-screen', Boolean(step));
   game.classList.toggle('scene-screen', step?.type === 'scene');
   if (!step) {
     renderResults();
@@ -291,7 +340,9 @@ function renderStep(stepIndex) {
     return;
   }
 
-  game.append(createBackButton(stepIndex));
+  const toolbar = createElement('div', undefined, 'scene-toolbar');
+  toolbar.append(createBackButton(stepIndex));
+  game.append(toolbar);
   game.append(createElement('h2', step.title));
   game.append(createElement('p', step.text));
 

@@ -32,6 +32,10 @@ body {
   overflow-x: hidden;
 }
 
+body:has(.step-screen) {
+  justify-content: flex-start;
+}
+
 *,
 *::before,
 *::after {
@@ -61,7 +65,7 @@ body {
   background: transparent;
 }
 
-.game-shell.scene-screen {
+.game-shell.step-screen {
   display: block;
   width: min(100%, 1120px);
   padding: 0;
@@ -125,6 +129,19 @@ body {
   background: #ffffff;
 }
 
+.scene-illustration-light {
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+
+.scene-light {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .scene-illustration .city {
   position: absolute;
   bottom: 0;
@@ -137,13 +154,22 @@ body {
 }
 
 .scene-options {
-  align-content: start;
-  gap: 10px;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  align-content: stretch;
+  align-self: start;
+  height: 360px;
+  gap: 8px;
 }
 
 .game-shell .scene-options button {
-  min-height: 68px;
+  min-height: 0;
+  height: 100%;
   margin: 0;
+  padding: 8px 12px;
+  display: grid;
+  align-content: center;
+  font-size: 0.95rem;
+  line-height: 1.35;
   text-align: left;
 }
 
@@ -207,7 +233,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center bottom;
 }
 
@@ -250,12 +276,11 @@ body {
   flex: 0 1 auto;
   width: min(100%, 680px);
   height: auto;
-  filter: grayscale(calc(1 - var(--progress)));
-  transition: filter 0.8s ease;
 }
 
-.city path {
-  stroke: #000000;
+.city-progress-fill {
+  width: 0%;
+  transition: width 0.8s ease;
 }
 
 .game-result-card {
@@ -272,6 +297,28 @@ body {
     color-mix(in srgb, var(--result-color-one) 28%, var(--color-card)),
     color-mix(in srgb, var(--result-color-two) 28%, var(--color-card))
   );
+}
+
+.result-characters {
+  display: flex;
+  min-height: 300px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 48px);
+  margin-bottom: 20px;
+}
+
+.result-character {
+  display: block;
+  width: min(50%, 420px);
+  height: clamp(280px, 38vw, 460px);
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.result-characters[data-count='1'] .result-character {
+  width: min(88%, 520px);
+  height: clamp(320px, 44vw, 500px);
 }
 
 .game-result-card > :not(.result-orbs) {
@@ -336,6 +383,21 @@ body {
   .game-result-card {
     padding: 16px;
   }
+
+  .result-characters[data-count='2'] {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .result-characters[data-count='2'] .result-character {
+    width: min(86%, 340px);
+    height: 260px;
+  }
+
+  .result-characters[data-count='1'] .result-character {
+    width: min(88%, 400px);
+    height: 280px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -357,7 +419,7 @@ body {
     max-height: 400px;
   }
 
-  .game-shell.scene-screen {
+  .game-shell.step-screen {
     padding: 0 0 20px;
   }
 
@@ -382,6 +444,14 @@ body {
 
   .scene-options {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(5, minmax(68px, auto));
+    align-self: stretch;
+    height: auto;
+  }
+
+  .game-shell .scene-options button {
+    height: auto;
+    min-height: 68px;
   }
 }
 
@@ -393,8 +463,8 @@ body {
     transition: none !important;
   }
 
-  .city {
-    transition: filter 0.8s ease !important;
+  .city-progress-fill {
+    transition: none !important;
   }
 }
 
