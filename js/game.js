@@ -51,6 +51,13 @@ function resetGame() {
   scores = Object.fromEntries(branchCodes.map((branch) => [branch, 0]));
   selectedCareers = [];
   answer52 = undefined;
+  document.documentElement.style.setProperty('--progress', '0');
+}
+
+function updateCityProgress() {
+  const scoredSteps = gameData.flow.filter((step) => step.scored === true);
+  const progress = scoredSteps.length ? answeredSteps.size / scoredSteps.length : 0;
+  document.documentElement.style.setProperty('--progress', String(Math.min(progress, 1)));
 }
 
 function createElement(tagName, text, className) {
@@ -158,31 +165,49 @@ function renderDistrictStep(stepIndex) {
 function renderResults() {
   const resultBranches = calculateResult(scores, answer52);
   const isMixed = resultBranches.length === 2;
+  document.documentElement.style.setProperty('--progress', '1');
   game.replaceChildren();
+  const branchColors = {
+    DGA: 'var(--dga)',
+    DGD: 'var(--dgd)',
+    IGD: 'var(--igd)',
+    AFX: 'var(--afx)',
+    DEN: 'var(--den)'
+  };
+  const resultCard = createElement('section', undefined, 'game-result-card');
+  resultCard.setAttribute('aria-label', 'ผลลัพธ์ของเธอ');
+  resultCard.style.setProperty('--result-color-one', branchColors[resultBranches[0]]);
+  resultCard.style.setProperty('--result-color-two', branchColors[resultBranches[1] || resultBranches[0]]);
 
   if (isMixed) {
     const mixedKey = [...resultBranches].sort().join('+');
     const mixedTitle = gameData.mixed[mixedKey] || Object.entries(gameData.mixed)
       .find(([key]) => key.split('+').sort().join('+') === mixedKey)?.[1];
-    game.append(createElement('p', gameData.mixedIntro));
-    game.append(createElement('h2', mixedTitle));
+    resultCard.append(createElement('p', gameData.mixedIntro));
+    resultCard.append(createElement('h2', mixedTitle));
   }
 
   resultBranches.forEach((branch) => {
     const result = gameData.results[branch];
-    game.append(createElement(isMixed ? 'h3' : 'h2', result.title));
-    game.append(createElement('p', result.text));
-    game.append(createElement('p', `เรียนได้ที่ สาขา ${result.major}`));
+    resultCard.append(createElement(isMixed ? 'h3' : 'h2', result.title));
+    resultCard.append(createElement('p', result.text));
+    resultCard.append(createElement('p', `เรียนได้ที่ สาขา ${result.major}`));
   });
 
   const careers = new Set(selectedCareers);
   resultBranches.forEach((branch) => {
     gameData.results[branch].careers.forEach((career) => careers.add(career));
   });
-  game.append(createElement('h3', 'อาชีพ'));
+  resultCard.append(createElement('h3', 'อาชีพ'));
   const careerList = createElement('ul');
   careers.forEach((career) => careerList.append(createElement('li', career)));
-  game.append(careerList);
+  resultCard.append(careerList);
+
+  const orbs = createElement('div', undefined, 'result-orbs');
+  orbs.setAttribute('aria-hidden', 'true');
+  for (let index = 0; index < 3; index += 1) orbs.append(createElement('span'));
+  resultCard.append(orbs);
+  game.append(resultCard);
 
   if (gameData.outro.title) game.append(createElement('h3', gameData.outro.title));
   game.append(createElement('p', gameData.outro.text));
@@ -242,6 +267,7 @@ function renderStep(stepIndex) {
           answeredSteps.add(step.id);
           scores[option.branch] += 1;
           if (step.id === '5.2') answer52 = option.branch;
+          updateCityProgress();
           console.log('คะแนนสาขา:', { ...scores });
         }
         renderStep(stepIndex + 1);

@@ -22,10 +22,14 @@ body {
   font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.7;
-  display: grid;
-  place-items: center;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 16px;
   box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 *,
@@ -36,10 +40,12 @@ body {
 
 .game-shell {
   width: min(100%, 480px);
+  min-width: 0;
   padding: 24px;
   background: var(--color-card);
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 12px;
+  overflow-wrap: anywhere;
 }
 
 .game-shell h1,
@@ -75,13 +81,105 @@ body {
   gap: 4px;
 }
 
+.city {
+  display: block;
+  flex: 0 1 auto;
+  width: min(100%, 680px);
+  height: auto;
+  filter: grayscale(calc(1 - var(--progress)));
+  transition: filter 0.8s ease;
+}
+
+.game-result-card {
+  --result-color-one: var(--dga);
+  --result-color-two: var(--dga);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid var(--result-color-one);
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--result-color-one) 28%, var(--color-card)),
+    color-mix(in srgb, var(--result-color-two) 28%, var(--color-card))
+  );
+}
+
+.game-result-card > :not(.result-orbs) {
+  position: relative;
+  z-index: 1;
+}
+
+.result-orbs {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.result-orbs span {
+  position: absolute;
+  bottom: -14px;
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--result-color-one);
+  animation: result-orb-rise 1.8s ease-out both;
+}
+
+.result-orbs span:nth-child(1) {
+  left: 18%;
+}
+
+.result-orbs span:nth-child(2) {
+  left: 52%;
+  animation-delay: 0.18s;
+  background: var(--result-color-two);
+}
+
+.result-orbs span:nth-child(3) {
+  left: 82%;
+  animation-delay: 0.34s;
+}
+
+@keyframes result-orb-rise {
+  from {
+    opacity: 0.75;
+    transform: translate3d(0, 0, 0) scale(0.65);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(14px, -190px, 0) scale(1.25);
+  }
+}
+
 .game-error {
   color: #ffb6c4;
 }
 
 @media (max-width: 520px) {
   .game-shell {
-    padding: 20px;
+    padding: 18px;
+  }
+
+  .game-result-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .city {
+    transition: filter 0.8s ease !important;
   }
 }
 
@@ -92,8 +190,4 @@ h4,
 h5,
 h6 {
   font-family: var(--font-heading);
-}
-
-.city {
-  filter: grayscale(calc(1 - var(--progress)));
 }
