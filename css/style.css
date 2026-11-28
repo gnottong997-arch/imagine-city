@@ -375,6 +375,72 @@ body:has(.step-screen) {
   color: #000000;
 }
 
+.passport-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.passport-privacy {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--igd);
+  background: #f1f1f1;
+}
+
+.passport-field,
+.passport-field-label {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #b8b8b8;
+}
+
+.passport-field legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.passport-field-label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.passport-field-label input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
+}
+
+.passport-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.passport-option input {
+  flex: 0 0 auto;
+  margin-top: 7px;
+  accent-color: var(--dga);
+}
+
+.game-shell .passport-submit {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 360px);
+}
+
 @media (max-width: 520px) {
   .game-shell {
     padding: 18px;
@@ -421,6 +487,10 @@ body:has(.step-screen) {
 
   .game-shell.step-screen {
     padding: 0 0 20px;
+  }
+
+  .passport-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .scene-toolbar {

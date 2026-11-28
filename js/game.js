@@ -179,6 +179,60 @@ function renderDistrictStep(stepIndex) {
   game.append(nextButton);
 }
 
+function renderPassportStep(stepIndex) {
+  const form = createElement('form', undefined, 'passport-form');
+  form.autocomplete = 'off';
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    renderStep(stepIndex + 1);
+  });
+  form.append(createElement('p', gameData.passport.privacyNote, 'passport-privacy'));
+
+  gameData.passport.fields.forEach((field) => {
+    if (field.type === 'text') {
+      const fieldLabel = createElement('label', field.label, 'passport-field-label');
+      const input = createElement('input');
+      input.type = 'text';
+      input.name = field.id;
+      input.autocomplete = 'off';
+      fieldLabel.append(input);
+      form.append(fieldLabel);
+      return;
+    }
+
+    const fieldset = createElement('fieldset', undefined, 'passport-field');
+    fieldset.append(createElement('legend', field.label));
+    const controls = [];
+
+    field.options.forEach((option) => {
+      const optionLabel = createElement('label', option, 'passport-option');
+      const input = createElement('input');
+      input.type = field.type === 'single' ? 'radio' : 'checkbox';
+      input.name = field.id;
+      input.value = option;
+      optionLabel.prepend(input);
+      fieldset.append(optionLabel);
+      controls.push(input);
+
+      if (field.type === 'multi' && field.max) {
+        input.addEventListener('change', () => {
+          const atLimit = controls.filter((control) => control.checked).length >= field.max;
+          controls.forEach((control) => {
+            control.disabled = atLimit && !control.checked;
+          });
+        });
+      }
+    });
+
+    form.append(fieldset);
+  });
+
+  const continueButton = createElement('button', 'ไปต่อ', 'passport-submit');
+  continueButton.type = 'submit';
+  form.append(continueButton);
+  game.append(form);
+}
+
 function renderResults() {
   const resultBranches = calculateResult(scores, answer52);
   const isMixed = resultBranches.length === 2;
@@ -288,6 +342,42 @@ function renderScene(step, stepIndex) {
     childImage.src = 'images/2-2.png';
     childImage.alt = '';
     illustration.append(childImage);
+  } else if (step.id === '2.3') {
+    illustration.classList.add('scene-illustration-light');
+    const shopImage = createElement('img', undefined, 'scene-light');
+    shopImage.src = 'images/2-3.png';
+    shopImage.alt = '';
+    illustration.append(shopImage);
+  } else if (step.id === 'gate') {
+    illustration.classList.add('scene-illustration-light');
+    const gateImage = createElement('img', undefined, 'scene-light');
+    gateImage.src = 'images/3.png';
+    gateImage.alt = '';
+    illustration.append(gateImage);
+  } else if (step.id === '4.1') {
+    illustration.classList.add('scene-illustration-light');
+    const friendsImage = createElement('img', undefined, 'scene-light');
+    friendsImage.src = 'images/4-1.png';
+    friendsImage.alt = '';
+    illustration.append(friendsImage);
+  } else if (step.id === '4.2') {
+    illustration.classList.add('scene-illustration-light');
+    const disagreementImage = createElement('img', undefined, 'scene-light');
+    disagreementImage.src = 'images/4-2.png';
+    disagreementImage.alt = '';
+    illustration.append(disagreementImage);
+  } else if (step.id === '5.1') {
+    illustration.classList.add('scene-illustration-light');
+    const stageImage = createElement('img', undefined, 'scene-light');
+    stageImage.src = 'images/5-1.png';
+    stageImage.alt = '';
+    illustration.append(stageImage);
+  } else if (step.id === '5.2') {
+    illustration.classList.add('scene-illustration-light');
+    const restoredColorImage = createElement('img', undefined, 'scene-light');
+    restoredColorImage.src = 'images/5-2.png';
+    restoredColorImage.alt = '';
+    illustration.append(restoredColorImage);
   } else {
     illustration.append(city.cloneNode(true));
   }
@@ -357,8 +447,7 @@ function renderStep(stepIndex) {
   }
 
   if (step.type === 'passport') {
-    game.append(createElement('p', '(ส่วนนี้ยังไม่ได้ทำ)'));
-    renderContinueButton(stepIndex);
+    renderPassportStep(stepIndex);
     return;
   }
 
